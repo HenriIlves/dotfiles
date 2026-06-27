@@ -7,3 +7,7 @@ eval "$(pyenv init -)"
 
 alias ls='eza --icons -F -H --group-directories-first --git -1'
 alias ll='ls -alF'
+alias gs='git status'
+alias ga='git add'
+alias gaa='git add .'
+alias gc='git commit -m'
