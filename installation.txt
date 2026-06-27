@@ -1,0 +1,25 @@
+xcode-select --install
+
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+
+
+brew install --cask \
+  proton-drive proton-mail proton-pass \
+  zen iina elmedia-player \
+  docker-desktop ghostty alfred \
+  microsoft-word microsoft-excel microsoft-powerpoint microsoft-teams \
+  discord sublime-text zoom whatsapp telegram \
+&& brew install \
+  handbrake neovim tmux fzf ripgrep zoxide \
+  lazygit bat fd eza cowsay sl stow gh starship \
+  fastfetch pyenv fnm
+
+
+
+
+gh auth login
+
+pyenv install 3.14.6
+pyenv global 3.14.6
+pyenv versions
+
