@@ -1,0 +1,7 @@
+theme = TokyoNight
+clipboard-read = allow
+desktop-notifications = false
+macos-icon = retro
+quick-terminal-animation-duration = 0.3
+quick-terminal-position = center
+quick-terminal-size = 60%
