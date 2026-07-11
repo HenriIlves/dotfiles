@@ -10,7 +10,13 @@ vim.pack.add {
 
 local servers = {
   ts_ls = {},
-  basedpyright = {},
+  basedpyright = {
+    settings = {
+      basedpyright = {
+        analysis = { typeCheckingMode = 'standard' },
+      },
+    },
+  },
   clangd = {},
   html = {},
   cssls = {},
