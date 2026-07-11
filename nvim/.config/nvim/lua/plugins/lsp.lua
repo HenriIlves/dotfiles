@@ -1,83 +1,114 @@
-return {
-  {
-    "williamboman/mason.nvim",
-    cmd = "Mason",
-    build = ":MasonUpdate",
-    opts = {},
-  },
-  {
-    "williamboman/mason-lspconfig.nvim",
-    dependencies = { "williamboman/mason.nvim" },
-    opts = {
-      ensure_installed = {
-        "lua_ls",
-        "ts_ls",
-        "pyright",
-        "rust_analyzer",
-        "bashls",
-        "jsonls",
-        "html",
-        "cssls",
-      },
-      -- mason-lspconfig v2 will auto-call vim.lsp.enable() for installed servers
-      automatic_enable = true,
-    },
-  },
-  {
-    "neovim/nvim-lspconfig",
-    dependencies = {
-      "williamboman/mason.nvim",
-      "williamboman/mason-lspconfig.nvim",
-      "hrsh7th/cmp-nvim-lsp",
-    },
-    event = { "BufReadPre", "BufNewFile" },
-    config = function()
-      -- Keymaps set via autocmd so they apply to every attached LSP
-      vim.api.nvim_create_autocmd("LspAttach", {
-        group = vim.api.nvim_create_augroup("lsp_keymaps", { clear = true }),
-        callback = function(event)
-          local map = function(keys, func, desc)
-            vim.keymap.set("n", keys, func, { buffer = event.buf, desc = "LSP: " .. desc })
-          end
-          map("gd",         vim.lsp.buf.definition,                                   "Go to Definition")
-          map("gD",         vim.lsp.buf.declaration,                                  "Go to Declaration")
-          map("gr",         vim.lsp.buf.references,                                   "Go to References")
-          map("gi",         vim.lsp.buf.implementation,                               "Go to Implementation")
-          map("K",          vim.lsp.buf.hover,                                        "Hover Documentation")
-          map("<leader>rn", vim.lsp.buf.rename,                                       "Rename")
-          map("<leader>ca", vim.lsp.buf.code_action,                                  "Code Action")
-          map("<leader>ds", vim.lsp.buf.document_symbol,                              "Document Symbols")
-          map("[d",         vim.diagnostic.goto_prev,                                 "Prev Diagnostic")
-          map("]d",         vim.diagnostic.goto_next,                                 "Next Diagnostic")
-          map("<leader>df", vim.diagnostic.open_float,                                "Diagnostic Float")
-          map("<leader>lf", function() vim.lsp.buf.format({ async = true }) end,      "Format")
-        end,
-      })
+vim.pack.add { gh 'j-hui/fidget.nvim' }
+require('fidget').setup {}
 
-      -- Set enhanced capabilities (cmp completions) for all servers
-      local capabilities = require("cmp_nvim_lsp").default_capabilities()
-      vim.lsp.config("*", { capabilities = capabilities })
+vim.pack.add {
+  gh 'neovim/nvim-lspconfig',
+  gh 'mason-org/mason.nvim',
+  gh 'mason-org/mason-lspconfig.nvim',
+  gh 'WhoIsSethDaniel/mason-tool-installer.nvim',
+}
 
-      -- Server-specific settings
-      vim.lsp.config("lua_ls", {
-        settings = {
-          Lua = {
-            diagnostics = { globals = { "vim" } },
-            workspace = { checkThirdParty = false },
-            telemetry = { enable = false },
-          },
+local servers = {
+  ts_ls = {},
+  basedpyright = {},
+  clangd = {},
+  html = {},
+  cssls = {},
+  jdtls = {},
+  lua_ls = {
+    on_init = function(client)
+      client.server_capabilities.documentFormattingProvider = false
+      if client.workspace_folders then
+        local path = client.workspace_folders[1].name
+        if path ~= vim.fn.stdpath 'config'
+          and (vim.uv.fs_stat(path .. '/.luarc.json') or vim.uv.fs_stat(path .. '/.luarc.jsonc'))
+        then
+          return
+        end
+      end
+      client.config.settings.Lua = vim.tbl_deep_extend('force', client.config.settings.Lua or {}, {
+        runtime = { version = 'LuaJIT' },
+        workspace = {
+          checkThirdParty = false,
+          library = vim.tbl_extend('force', vim.api.nvim_get_runtime_file('', true), {
+            '${3rd}/luv/library',
+          }),
         },
       })
-
-      -- Diagnostic display
-      vim.diagnostic.config({
-        virtual_text = { prefix = "●" },
-        signs = true,
-        underline = true,
-        update_in_insert = false,
-        severity_sort = true,
-        float = { border = "rounded", source = "always" },
-      })
     end,
+    settings = { Lua = { format = { enable = false } } },
   },
 }
+
+require('mason').setup {}
+require('mason-lspconfig').setup {
+  ensure_installed = vim.tbl_keys(servers),
+}
+require('mason-tool-installer').setup {
+  ensure_installed = {
+    'prettier',
+    'stylua',
+    'ruff',
+    'clang-format',
+    'google-java-format',
+    'eslint_d',
+    'selene',
+  },
+}
+
+for name, config in pairs(servers) do
+  vim.lsp.config(name, config)
+  vim.lsp.enable(name)
+end
+
+vim.api.nvim_create_autocmd('LspAttach', {
+  group = vim.api.nvim_create_augroup('lsp-attach', { clear = true }),
+  callback = function(event)
+    local buf = event.buf
+    local client = vim.lsp.get_client_by_id(event.data.client_id)
+
+    local function map(keys, func, desc, mode, extra_opts)
+      local opts = vim.tbl_extend('force', { buffer = buf, desc = desc }, extra_opts or {})
+      vim.keymap.set(mode or 'n', keys, func, opts)
+    end
+
+    local builtin = require 'telescope.builtin'
+
+    map('gd', builtin.lsp_definitions, 'Go to definition', 'n', { nowait = true })
+    map('gr', builtin.lsp_references, 'Go to references', 'n', { nowait = true })
+    map('gi', builtin.lsp_implementations, 'Go to implementation', 'n', { nowait = true })
+    map('gt', builtin.lsp_type_definitions, 'Go to type definition', 'n', { nowait = true })
+    map('gD', vim.lsp.buf.declaration, 'Go to declaration')
+    map('gO', builtin.lsp_document_symbols, 'Document symbols')
+    map('gW', builtin.lsp_dynamic_workspace_symbols, 'Workspace symbols')
+    map('<leader>lr', vim.lsp.buf.rename, 'Rename symbol')
+    map('<leader>la', vim.lsp.buf.code_action, 'Code action', { 'n', 'x' })
+
+    if client and client:supports_method('textDocument/documentHighlight', buf) then
+      local hl_group = vim.api.nvim_create_augroup('lsp-highlight', { clear = false })
+      vim.api.nvim_create_autocmd({ 'CursorHold', 'CursorHoldI' }, {
+        buffer = buf,
+        group = hl_group,
+        callback = vim.lsp.buf.document_highlight,
+      })
+      vim.api.nvim_create_autocmd({ 'CursorMoved', 'CursorMovedI' }, {
+        buffer = buf,
+        group = hl_group,
+        callback = vim.lsp.buf.clear_references,
+      })
+      vim.api.nvim_create_autocmd('LspDetach', {
+        group = vim.api.nvim_create_augroup('lsp-detach', { clear = true }),
+        callback = function(ev)
+          vim.lsp.buf.clear_references()
+          vim.api.nvim_clear_autocmds { group = 'lsp-highlight', buffer = ev.buf }
+        end,
+      })
+    end
+
+    if client and client:supports_method('textDocument/inlayHint', buf) then
+      map('<leader>li', function()
+        vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled { bufnr = buf })
+      end, 'Toggle inlay hints')
+    end
+  end,
+})
