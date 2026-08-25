@@ -1,0 +1,11 @@
+# The "LG TV" gap values in the aerospace config are rewritten at runtime by
+# aerospace/.config/aerospace/scripts/smart-gaps.sh, so a centered window on the
+# TV would otherwise leave the file permanently dirty. This clean filter pins
+# those values back to their normal value on `git add`.
+#
+# The filter driver itself lives in .git/config and is NOT cloned, so run this
+# once per clone (an undefined driver is a harmless no-op until you do):
+#
+#   git config filter.smartgaps.clean 'aerospace/.config/aerospace/scripts/smart-gaps.sh filter'
+#
+aerospace/.config/aerospace/aerospace.toml filter=smartgaps
