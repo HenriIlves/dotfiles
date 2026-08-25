@@ -33,7 +33,7 @@ enable-normalization-opposite-orientation-for-nested-containers = true
 # See: https://nikitabobko.github.io/AeroSpace/guide#layouts
 # The 'accordion-padding' specifies the size of accordion padding
 # You can set 0 to disable the padding feature
-accordion-padding = 30
+accordion-padding = 40
 
 # Possible values: tiles|accordion
 default-root-container-layout = 'tiles'
@@ -65,7 +65,6 @@ persistent-workspaces = [
     "B",
     "F",
     "M",
-    "N",
     "T"
 ]
 
@@ -79,10 +78,10 @@ persistent-workspaces = [
 [gaps]
 inner.horizontal = 15
 inner.vertical =   15
-outer.left =       30
-outer.bottom =     30
+outer.left =       15
+outer.bottom =     15
 # outer.top =        40
-outer.right =      30
+outer.right =      15
 # --------------------- Benq default = 45
 outer.top = [{ monitor."M27UP" = 20 }, { monitor."Built-in Retina Display" = 10 }, 40]
 
@@ -112,7 +111,7 @@ outer.top = [{ monitor."M27UP" = 20 }, { monitor."Built-in Retina Display" = 10 
 # alt-enter = 'exec-and-forget open -n /System/Applications/Utilities/Terminal.app'
 
 # See: https://nikitabobko.github.io/AeroSpace/commands#layout
-alt-slash = 'layout tiles horizontal vertical'
+alt-period = 'layout tiles horizontal vertical'
 alt-comma = 'layout accordion horizontal vertical'
 
 # See: https://nikitabobko.github.io/AeroSpace/commands#focus
@@ -219,10 +218,6 @@ if.app-id = 'com.mitchellh.ghostty'
 run = "move-node-to-workspace T"
 
 [[on-window-detected]]
-if.app-id = 'com.brave.Browser'
-run = "move-node-to-workspace B"
-
-[[on-window-detected]]
 if.app-id = 'app.zen-browser.zen'
 run = "move-node-to-workspace B"
 
@@ -230,10 +225,3 @@ run = "move-node-to-workspace B"
 if.app-id = 'com.apple.finder'
 run = ['layout floating', 'move-node-to-workspace F']
 
-[[on-window-detected]]
-if.app-id = 'notion.id'
-run = "move-node-to-workspace N"
-
-[[on-window-detected]]
-if.app-id = 'md.obsidian'
-run = "move-node-to-workspace N"
