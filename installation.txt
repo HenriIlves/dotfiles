@@ -23,6 +23,79 @@ stow nvim
 stow starship
 stow tmux
 stow zsh
+stow zathura
+
+
+# ---------------------------------------------------------------------------
+# LaTeX (vimtex + zathura, with synctex both directions)
+# ---------------------------------------------------------------------------
+
+# TeX Live. Installs to /Library/TeX/texbin and drops /etc/paths.d/TeX, so
+# open a NEW terminal afterwards before latexmk is on PATH.
+brew install --cask mactex-no-gui
+
+# Zathura needs a from-source rebuild for synctex; the bottle ships without it.
+# NOTE: the tap's synctex formula generates a synctex.pc declaring "Version:
+# 1.21.0", but zathura's meson requires synctex >= 2. The library itself is
+# fine (all v2 parser symbols are present) -- only the declared version is
+# wrong -- so correct it before building zathura, or synctex is silently
+# skipped and you get "Built without synctex support" at runtime.
+brew install homebrew-zathura/zathura/synctex
+sed -i '' 's/^Version: 1\.21\.0$/Version: 2.0.0/' \
+  "$(brew --prefix synctex)/lib/pkgconfig/synctex.pc"
+brew reinstall --build-from-source zathura --with-synctex
+
+# Reinstalling zathura wipes its plugin dir, so relink the PDF backend after
+# every zathura rebuild or the viewer starts with "Found no plugins".
+brew reinstall zathura-pdf-mupdf
+mkdir -p "$(brew --prefix zathura)/lib/zathura"
+ln -sf "$(brew --prefix zathura-pdf-mupdf)/libpdf-mupdf.dylib" \
+       "$(brew --prefix zathura)/lib/zathura/libpdf-mupdf.dylib"
+
+# Verify: this must NOT print "Built without synctex support".
+zathura --synctex-forward=1:1:/nonexistent.tex /nonexistent.pdf
+
+# A session bus is what lets forward search reuse the open window instead of
+# spawning a new one per jump. `brew services start dbus` does not work (the
+# formula ships no brew service), and Homebrew's own plist uses a socket path
+# that is randomised per boot, so use a fixed address instead.
+# DBUS_SESSION_BUS_ADDRESS is exported from zsh/.zshrc to match.
+mkdir -p ~/.dbus
+cat > ~/Library/LaunchAgents/org.freedesktop.dbus-session.plist <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>org.freedesktop.dbus-session</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/opt/homebrew/opt/dbus/bin/dbus-daemon</string>
+		<string>--nofork</string>
+		<string>--session</string>
+		<string>--address=unix:path=$HOME/.dbus/session-socket</string>
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>KeepAlive</key>
+	<true/>
+</dict>
+</plist>
+EOF
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/org.freedesktop.dbus-session.plist
+
+# Verify: should return a reply, not "Failed to open connection".
+dbus-send --session --print-reply --dest=org.freedesktop.DBus / org.freedesktop.DBus.ListNames
+
+# OPTIONAL: MacTeX ships latexindent but not its perl deps, so it dies with
+# "Can't locate File/HomeDir.pm". nvim is configured with latexFormatter =
+# 'none' because of this. To enable .tex auto-formatting instead:
+#   sudo cpan File::HomeDir Unicode::GCString
+# then set latexFormatter = 'latexindent' in nvim's plugins/lsp.lua.
+
+
+# aerospace rewrites its own gap values at runtime; this keeps that out of git diffs
+git config filter.smartgaps.clean 'aerospace/.config/aerospace/scripts/smart-gaps.sh filter'
 
 
 gh auth login

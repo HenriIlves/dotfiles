@@ -8,7 +8,30 @@ if vim.fn.executable 'make' == 1 then
 end
 vim.pack.add(plugins)
 
+-- Search hidden files too, but never descend into .git.
+local function find_command(opts)
+  local cmd = { 'fd', '--type', 'f', '--color', 'never', '--hidden', '--exclude', '.git' }
+  if opts.no_ignore then table.insert(cmd, '--no-ignore') end
+  return cmd
+end
+
 require('telescope').setup {
+  defaults = {
+    vimgrep_arguments = {
+      'rg',
+      '--color=never',
+      '--no-heading',
+      '--with-filename',
+      '--line-number',
+      '--column',
+      '--smart-case',
+      '--hidden',
+      '--glob=!**/.git/*',
+    },
+  },
+  pickers = {
+    find_files = { find_command = find_command },
+  },
   extensions = {
     ['ui-select'] = { require('telescope.themes').get_dropdown() },
   },
@@ -32,3 +55,12 @@ end, { desc = 'Find nvim config' })
 vim.keymap.set('n', '<leader>/', function()
   builtin.current_buffer_fuzzy_find(require('telescope.themes').get_dropdown { winblend = 10, previewer = false })
 end, { desc = 'Fuzzy in buffer' })
+
+-- Same pickers, but ignoring .gitignore/.ignore so build output and other
+-- ignored files (logs, generated .txt, ...) are reachable when you need them.
+vim.keymap.set('n', '<leader>fa', function()
+  builtin.find_files { no_ignore = true, prompt_title = 'Find Files (incl. ignored)' }
+end, { desc = 'Find files (incl. ignored)' })
+vim.keymap.set('n', '<leader>fG', function()
+  builtin.live_grep { additional_args = { '--no-ignore' }, prompt_title = 'Live Grep (incl. ignored)' }
+end, { desc = 'Live grep (incl. ignored)' })

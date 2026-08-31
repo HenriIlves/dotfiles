@@ -14,10 +14,13 @@ require('conform').setup {
     c = { 'clang_format' },
     java = { 'google-java-format' },
   },
-  format_on_save = {
-    timeout_ms = 500,
-    lsp_format = 'fallback',
-  },
+  -- LaTeX formatters reflow hand-aligned tabular blocks and are slow on long
+  -- documents, so .tex is left alone. .bib still formats: texlab's bibtex
+  -- formatter is built in, fast, and safe.
+  format_on_save = function(bufnr)
+    if vim.bo[bufnr].filetype == 'tex' then return nil end
+    return { timeout_ms = 500, lsp_format = 'fallback' }
+  end,
 }
 
 vim.keymap.set({ 'n', 'v' }, '<leader>lf', function()

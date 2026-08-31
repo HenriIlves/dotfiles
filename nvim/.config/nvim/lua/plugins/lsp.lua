@@ -20,6 +20,22 @@ local servers = {
   clangd = {},
   html = {},
   cssls = {},
+  texlab = {
+    settings = {
+      texlab = {
+        -- vimtex drives compilation and synctex; texlab is here for
+        -- \cite{}, \ref{} and package completion only.
+        build = { onSave = false },
+        forwardSearch = { executable = '' },
+        chktex = { onOpenAndSave = true, onEdit = false },
+        -- MacTeX ships latexindent without its File::HomeDir perl dep, so it
+        -- cannot run; see installation.txt to enable it. texlab's bibtex
+        -- formatter is built in and needs no perl.
+        latexFormatter = 'none',
+        bibtexFormatter = 'texlab',
+      },
+    },
+  },
   jdtls = {},
   lua_ls = {
     on_init = function(client)
