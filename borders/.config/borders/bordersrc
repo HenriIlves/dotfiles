@@ -1,0 +1,14 @@
+#!/bin/bash
+
+# tokyonight-night palette (matches nvim colorscheme)
+#   blue      #7aa2f7
+#   fg_gutter #3b4261
+options=(
+	style=round
+	width=6.0
+	hidpi=off
+	active_color=0xff7aa2f7
+	inactive_color=0xff3b4261
+)
+
+borders "${options[@]}"
