@@ -2,6 +2,7 @@ vim.loader.enable()
 
 require 'core.options'
 require 'core.keymaps'
+require 'core.autocmds'
 
 _G.gh = function(repo)
   return 'https://github.com/' .. repo
@@ -30,6 +31,7 @@ vim.api.nvim_create_autocmd('PackChanged', {
 })
 
 require 'plugins.colorscheme'
+require 'plugins.navigation'
 require 'plugins.ui'
 require 'plugins.statusline'
 require 'plugins.telescope'
@@ -38,6 +40,7 @@ require 'plugins.filetree'
 require 'plugins.treesitter'
 require 'plugins.latex'
 require 'plugins.lsp'
+require 'plugins.rust'
 require 'plugins.completion'
 require 'plugins.formatting'
 require 'plugins.linting'

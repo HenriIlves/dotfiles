@@ -18,6 +18,19 @@ local servers = {
     },
   },
   clangd = {},
+  rust_analyzer = {
+    settings = {
+      ['rust-analyzer'] = {
+        -- clippy instead of a plain `cargo check` on save. This is why rust
+        -- needs no nvim-lint entry: the lints arrive as LSP diagnostics.
+        check = { command = 'clippy' },
+        inlayHints = {
+          parameterHints = { enable = true },
+          typeHints = { enable = true },
+        },
+      },
+    },
+  },
   html = {},
   cssls = {},
   texlab = {
@@ -62,9 +75,14 @@ local servers = {
   },
 }
 
+-- rust-analyzer ships with the rustup toolchain and must match it. Mason's
+-- standalone copy would shadow the rustup proxy on PATH and ignore per-project
+-- rust-toolchain.toml pins, so it comes from `rustup component add` instead.
+local mason_skip = { rust_analyzer = true }
+
 require('mason').setup {}
 require('mason-lspconfig').setup {
-  ensure_installed = vim.tbl_keys(servers),
+  ensure_installed = vim.tbl_filter(function(name) return not mason_skip[name] end, vim.tbl_keys(servers)),
 }
 require('mason-tool-installer').setup {
   ensure_installed = {
